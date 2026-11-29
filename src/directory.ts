@@ -1,4 +1,4 @@
-import type {Entry} from './domain.ts'
+import type {Entry,Category} from './domain.ts'
 export const checked='2026-11-29'
 export const brands=[
  {name:'KFC',initials:'KFC',color:'#b61e31',source:'https://www.kfc.com.ph/stores',menu:'https://www.kfc.com.ph/',description:'Fried chicken and comfort food'},
@@ -6,7 +6,7 @@ export const brands=[
  {name:'Jollibee',initials:'JB',color:'#c83e24',source:'https://help.jollibee.com.ph/hc/en-ph/articles/12480264281999-Where-can-I-see-a-list-of-Jollibee-stores',menu:'https://help.jollibee.com.ph/hc/en-ph/articles/12480232690319-Where-can-I-see-the-menu',description:'Filipino fast-food favorites'},
  {name:'Wendy’s',initials:'W',color:'#a02b3d',source:'https://wendys.com.ph/tools/locations/directory',menu:'https://wendys.com.ph/',description:'Burgers, chicken and Frosty'}
 ]
-export type DirectoryBranch={brand:string;branch:string;city:string;address:string;source_url:string}
+export type DirectoryBranch={brand:string;branch:string;city:string;address:string;source_url:string;category?:Category;id?:string;directory_listing?:boolean}
 const w='https://wendys.com.ph/tools/locations/regions/pampanga'
 export const branches:DirectoryBranch[]=[
  {brand:'KFC',branch:'Robinsons Angeles',city:'Angeles',address:'Robinsons Place Angeles, MacArthur Highway, Balibago, Pampanga',source_url:brands[0].source},

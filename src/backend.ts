@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Entry } from "./domain.ts";
-import { examples } from "./directory.ts";
+import { examples,branches,type DirectoryBranch } from "./directory.ts";
 import { resolveRuntime,requireDemoMode } from './runtime.ts';
 const url = import.meta.env?.VITE_SUPABASE_URL,
   key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -27,6 +27,11 @@ export async function loadEntries(): Promise<Entry[]> {
     entries.push(...data as Entry[]);
     if(data.length<pageSize)return entries;
   }
+}
+export async function loadPlaces():Promise<DirectoryBranch[]>{
+  if(!client)return branches;
+  const places:DirectoryBranch[]=[];const pageSize=500;
+  for(let offset=0;;offset+=pageSize){const {data,error}=await client.from('places').select('id,brand,branch,city,category,address,source_url,directory_listing').order('brand').order('branch').order('id').range(offset,offset+pageSize-1);if(error)throw error;places.push(...data as DirectoryBranch[]);if(data.length<pageSize)return places;}
 }
 export async function saveEntry(entry: Entry) {
   if (!client) {

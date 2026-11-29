@@ -29,6 +29,7 @@ test("local PostgreSQL: private reports, evidence isolation and atomic verificat
   await db.exec(readFileSync("supabase/schema.sql", "utf8"));
   await db.exec(readFileSync("supabase/community.sql", "utf8"));
   await db.exec(readFileSync("supabase/contributor_rankings.sql", "utf8"));
+  await db.exec(readFileSync("supabase/places.sql", "utf8"));
   async function asUser(user: string | null, owner = false) {
     await db.exec("reset role");
     await db.query("select set_config('request.jwt.claims',$1,false)", [
@@ -157,6 +158,16 @@ test("local PostgreSQL: private reports, evidence isolation and atomic verificat
   assert.equal(journal[0].source_url, "");
   assert.equal(journal[0].contributor_name,'Pampanga Foodie');
   assert.equal(journal[0].contributor_id,profile.public_id);
+  assert.ok(journal[0].place_id);
+  const places=(await db.query('select * from public.places')).rows;
+  assert.equal(places.length,20); // 19 neutral directory seed rows + one published fictional test branch.
+  const food=(await db.query<{average_score:string}>('select average_score from public.place_food_summary where place_id=$1',[journal[0].place_id])).rows;
+  assert.equal(food.length,2);
+  const criteria=(await db.query('select * from public.place_criterion_summary where place_id=$1',[journal[0].place_id])).rows;
+  assert.equal(criteria.length,4);
+  const summary=(await db.query<{overall_average:string;criteria_average:string}>('select overall_average,criteria_average from public.place_rating_summary where place_id=$1',[journal[0].place_id])).rows[0];
+  assert.equal(Number(summary.overall_average),2);
+  assert.equal(Number(summary.criteria_average),2.5);
   assert.notEqual(journal[0].contributor_id,author);
   assert.equal("submitter_id" in journal[0], false);
   await asUser(author);
@@ -193,6 +204,8 @@ test("local PostgreSQL: private reports, evidence isolation and atomic verificat
     (await db.query("select * from public.journal_entries")).rows.length,
     0,
   );
+  assert.equal((await db.query('select * from public.places')).rows.length,19);
+  assert.equal((await db.query('select * from public.place_foods')).rows.length,0);
   await asUser(author);
   await insert(id2, author);
   await file(id2, 1);

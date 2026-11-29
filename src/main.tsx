@@ -31,6 +31,7 @@ import {
   client,
   demo,
   loadEntries,
+  loadPlaces,
   localEntries,
   removeEntry,
   resetDemo,
@@ -51,17 +52,19 @@ import "./style.css";
 import "./community.css";
 import "./rankings.css";
 import {Byline,RankingBoards} from './rankings-ui.tsx';
-import {contributorName} from './rankings.ts';
+import {contributorName,placeHref,placeSummary} from './rankings.ts';
 
 type Page =
   | "journal"
   | "directory"
   | "stats"
   | "rankings"
+  | "place"
   | "community"
   | "moderation"
   | "admin";
-const pageFromHash = (): Page =>
+const getPlaceKey=()=>{try{return location.hash.startsWith('#place/')?decodeURIComponent(location.hash.slice(7)):''}catch{return ''}};
+const pageFromHash = (): Page => getPlaceKey()?'place':
   [
     "journal",
     "directory",
@@ -151,7 +154,7 @@ function Card({ entry: e, onOpen }: { entry: Entry; onOpen: () => void }) {
         <PlaceMark category={e.category} />
         <div className="entry-place">
           <span className="eyebrow">{e.category}</span>
-          <h3>{e.brand}</h3>
+          <h3><a className="place-link" href={placeHref(e)}>{e.brand}</a></h3>
           <span>
             {e.branch} · {e.city}
           </span>
@@ -506,14 +509,16 @@ function Journal({
 }
 function Directory({
   entries,
+  catalog,
   log,
 }: {
   entries: Entry[];
+  catalog: DirectoryBranch[];
   log: (b: DirectoryBranch) => void;
 }) {
   const [query, setQuery] = useState(""),
     [brand, setBrand] = useState("All");
-  const shown = branches.filter(
+  const shown = catalog.filter(
     (b) =>
       (brand === "All" || b.brand === brand) &&
       [b.brand, b.branch, b.city, b.address]
@@ -557,10 +562,9 @@ function Directory({
       </div>
       <div className="section-title">
         <div>
-          <h2>Seed directory · Pampanga</h2>
+          <h2>Place & branch directory</h2>
           <p>
-            Verified initial subset, checked {formatDate(checked)}. Not a
-            complete national inventory.
+            Official Pampanga seed locations, checked {formatDate(checked)}, plus places with published reviews. Not a complete national inventory.
           </p>
         </div>
         <span className="count">{shown.length} branches</span>
@@ -581,8 +585,8 @@ function Directory({
           aria-label="Filter brand"
         >
           <option>All</option>
-          {brands.map((b) => (
-            <option key={b.name}>{b.name}</option>
+          {[...new Set(catalog.map(b=>b.brand))].sort().map((name) => (
+            <option key={name}>{name}</option>
           ))}
         </select>
       </div>
@@ -606,7 +610,7 @@ function Directory({
                 return (
                   <tr key={branchKey(b)}>
                     <td>
-                      <strong>{b.brand}</strong>
+                      <strong><a className="place-link" href={placeHref(b)}>{b.brand}</a></strong>
                       <br />
                       {b.branch}
                     </td>
@@ -633,9 +637,10 @@ function Directory({
                       )}
                     </td>
                     <td>
-                      <Link url={b.source_url}>Official listing</Link>
+                      {b.source_url?<Link url={b.source_url}>Official listing</Link>:'Journal reference'}
                     </td>
                     <td>
+                      <a className="text-button place-link" href={placeHref(b)}>View place ratings</a><br/>
                       <button className="text-button" onClick={() => log(b)}>
                         Submit experience
                       </button>
@@ -655,6 +660,15 @@ function Directory({
     </section>
   );
 }
+function AverageStars({value}:{value:number|null}) {return <span className="average-stars" role="img" aria-label={value===null?'Not rated':`${fmtScore(value)} out of 5 stars`}><span aria-hidden="true">★★★★★</span>{value!==null&&<span className="stars-fill" aria-hidden="true" style={{width:`${Math.min(100,Math.max(0,value/5*100))}%`}}>★★★★★</span>}</span>}
+function PlaceDetail({place,entries,onReview,onSubmit,onBack}:{place:DirectoryBranch;entries:Entry[];onReview:(e:Entry)=>void;onSubmit:()=>void;onBack:()=>void}){
+ const s=placeSummary(entries.filter(e=>place.id&&e.place_id===place.id||branchKey(e)===branchKey(place))),category=place.category??s.all[0]?.category??'Restaurant';
+ const labels=[...new Set([...dimensions[category],...s.criteria.map(c=>c.name)])];
+ return <section className="page-section place-detail"><button className="text-button" onClick={onBack}>Back to place directory</button><div className="section-title place-title"><div><span className="eyebrow">BRANCH PROFILE · {category.toUpperCase()}</span><h1>{place.brand}<span className="red-dot"/></h1><h2>{place.branch}</h2><p className="lead">{place.city}{place.address?` · ${place.address}`:''}</p>{place.source_url&&<Link url={place.source_url}>Official place reference</Link>}</div><button className="button primary" onClick={onSubmit}>Contribute an experience</button></div>
+ <div className="place-overview"><article className="panel place-score-panel"><span className="eyebrow">OVERALL VISIT RATING</span><div className="place-big-score">{fmtScore(s.overall)}<small>/5</small></div><AverageStars value={s.overall}/><p>{s.active.length?`Based on ${s.active.length} published unresolved ${s.active.length===1?'visit':'visits'}.`:'No negative experience has been recorded.'}</p><p className="muted">Not a rating of every customer or every visit.</p></article><article className="panel place-criteria-panel"><div className="section-title compact"><div><h3>Rating criteria</h3><p>Average stars per criterion, across recorded visits.</p></div><div className="criteria-total"><strong>{fmtScore(s.criteriaAverage)} / 5</strong><small>Criteria average</small></div></div><ul className="criterion-list">{labels.map(name=>{const c=s.criteria.find(x=>x.name===name);return <li key={name}><strong>{name}</strong><AverageStars value={c?.avg??null}/><span className="criteria-value">{c?`${fmtScore(c.avg)}/5`:'Not rated'}<small>{c?`${c.count} ${c.count===1?'visit':'visits'}`:''}</small></span></li>})}</ul></article></div>
+ {['Restaurant','Cafe'].includes(category)||s.food.length>0?<section className="section"><div className="section-title"><div><span className="eyebrow">FOOD AT THIS BRANCH</span><h2>Food ratings</h2><p>Lowest-rated dishes first. Each rating belongs to a menu item at this branch, not the entire chain.</p></div><span className="count">{s.food.length} rated dishes</span></div>{s.food.length?<div className="table-wrap"><table><thead><tr><th>Food item</th><th>Average stars</th><th>Recorded visits</th></tr></thead><tbody>{s.food.map(f=><tr key={f.name}><td><strong>{f.name}</strong>{f.avg<=2&&<small className="verified-text" style={{color:'#a43c2e'}}>Low-rated dish</small>}</td><td><AverageStars value={f.avg}/> <strong>{fmtScore(f.avg)}/5</strong></td><td>{f.count}</td></tr>)}</tbody></table></div>:<Empty title="No food ratings yet">Only dishes documented in published visits are listed here.</Empty>}</section>:null}
+ <section className="section"><div className="section-title"><div><span className="eyebrow">FIRSTHAND EXPERIENCES</span><h2>Published reviews</h2><p>{s.all.length} published · {s.improved} improved follow-ups. Improved visits are excluded from the current score.</p></div></div>{s.all.length?<div className="cards">{[...s.all].sort((a,b)=>Number(a.resolved)-Number(b.resolved)||a.overall-b.overall).map(e=><Card key={e.id} entry={e} onOpen={()=>onReview(e)}/>)}</div>:<Empty title="No published reviews for this branch">There is insufficient information to determine how this branch performs.</Empty>}</section></section>
+}
 function Statistics({ entries }: { entries: Entry[] }) {
   const s = stats(entries),
     active = activeEntries(entries),
@@ -671,7 +685,7 @@ function Statistics({ entries }: { entries: Entry[] }) {
         <span className="red-dot" />
       </h1>
       <p className="lead">
-        A snapshot of my recorded negative experiences — not representative of
+        A snapshot of recorded negative experiences — not representative of
         all customers or all branches.
       </p>
       <div className="metrics">
@@ -756,7 +770,7 @@ function Statistics({ entries }: { entries: Entry[] }) {
               {g.map((b) => (
                 <tr key={branchKey(b)}>
                   <td>
-                    <strong>{b.brand}</strong>
+                    <strong><a href={placeHref(b)} className="place-link">{b.brand}</a></strong>
                     <small>
                       {b.branch} · {b.city}
                     </small>
@@ -1476,6 +1490,8 @@ function Admin({
 function App() {
   const [page, setPage] = useState<Page>(pageFromHash),
     [entries, setEntries] = useState<Entry[]>(demo ? localEntries() : []),
+    [catalog,setCatalog] = useState<DirectoryBranch[]>(branches),
+    [placeKey,setPlaceKey] = useState(getPlaceKey),
     [session, setSession] = useState<Session | null>(null),
     [editor, setEditor] = useState<Entry | null>(null),
     [communityPreset, setCommunityPreset] = useState<Entry | null>(null),
@@ -1488,7 +1504,8 @@ function App() {
   }
   async function refresh() {
     try {
-      setEntries(await loadEntries());
+      const [reviews,knownPlaces]=await Promise.all([loadEntries(),loadPlaces()]);
+      setEntries(reviews);setCatalog(knownPlaces);
       setError("");
     } catch (err) {
       setError("Could not load the journal. Please try again.");
@@ -1497,7 +1514,7 @@ function App() {
   }
   useEffect(() => {
     const hash = () => {
-      if (location.hash !== "#entries") setPage(pageFromHash());
+      if (location.hash !== "#entries") {setPage(pageFromHash());setPlaceKey(getPlaceKey());if(getPlaceKey())window.scrollTo({top:0});}
     };
     window.addEventListener("hashchange", hash);
     if (!client) {
@@ -1516,9 +1533,13 @@ function App() {
     if (client) void refresh();
   }, [session]);
   function log(b: DirectoryBranch) {
-    setCommunityPreset({ ...newEntry(), ...b });
+    const category=b.category??'Restaurant';
+    setCommunityPreset({ ...newEntry(), brand:b.brand,branch:b.branch,city:b.city,address:b.address,source_url:b.source_url,category,scores:Object.fromEntries(dimensions[category].map(k=>[k,3])) });
     go("community");
   }
+  const publicCatalog=new Map<string,DirectoryBranch>(catalog.map(p=>[branchKey(p),p]));
+  for(const e of publicEntries(entries))if(!publicCatalog.has(branchKey(e)))publicCatalog.set(branchKey(e),{brand:e.brand,branch:e.branch,city:e.city,category:e.category,address:e.address,source_url:e.source_url,id:e.place_id??undefined});
+  const viewedPlace=publicCatalog.get(placeKey);
   return (
     <>
       <header className="site-header">
@@ -1568,7 +1589,9 @@ function App() {
         {page === "journal" ? (
           <Journal entries={entries} open={setDetail} go={go} />
         ) : page === "directory" ? (
-          <Directory entries={entries} log={log} />
+          <Directory entries={entries} catalog={[...publicCatalog.values()]} log={log} />
+        ) : page === 'place' ? (
+          viewedPlace?<PlaceDetail place={viewedPlace} entries={entries} onReview={setDetail} onSubmit={()=>log(viewedPlace)} onBack={()=>go('directory')}/>:<section className="page-section"><Empty title="Place not found">Choose a branch from the place directory.</Empty><button className="button secondary" onClick={()=>go('directory')}>Place directory</button></section>
         ) : page === "stats" ? (
           <Statistics entries={entries} />
         ) : page === "rankings" ? (
@@ -1605,7 +1628,7 @@ function App() {
       <footer>
         <div>
           <strong>B-LUCK-LISTED.</strong>
-          <p>Personal notes, not universal verdicts.</p>
+          <p>Community experiences, not universal verdicts.</p>
         </div>
         <p>
           Unlisted means no recorded negative experience, not a verified
