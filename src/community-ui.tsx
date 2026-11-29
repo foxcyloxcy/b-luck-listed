@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { client, demo } from "./backend.ts";
 import { formatDate, newEntry, pesos, type Entry } from "./domain.ts";
+import {validateAlias,type ContributorProfile} from './rankings.ts';
 import {
   statusLabels,
   methodLabels,
@@ -14,6 +15,8 @@ import {
 } from "./community.ts";
 import {
   createSubmission,
+  createContributorProfile,
+  loadContributorProfile,
   demoUser,
   getEvidence,
   loadSubmissions,
@@ -303,6 +306,10 @@ type EditorRender = (
   onSave: (e: Entry, files: File[]) => Promise<void>,
   cancel: () => void,
 ) => React.ReactNode;
+function ContributorSetup({uid,onReady}:{uid:string;onReady:(p:ContributorProfile)=>void}){
+  const [name,setName]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  return <section className="panel login contributor-setup"><span className="eyebrow">YOUR PUBLIC BYLINE</span><h2>Contribute as yourself—or a pseudonym</h2><p>Choose how you want to be credited. Your public name will appear on approved reviews and the contributor leaderboard. Your account email and supporting evidence remain private.</p><form onSubmit={async e=>{e.preventDefault();const issue=validateAlias(name);if(issue){setError(issue);return;}if(!consent)return;setBusy(true);setError('');try{onReady(await createContributorProfile(uid,name));}catch(err){setError(message(err));}finally{setBusy(false);}}}><label>Public contributor name<input required maxLength={40} minLength={3} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Pampanga Foodie"/></label><label className="check consent-check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I consent to displaying this name alongside my published reviews and contributor ranking.</label><p className="muted">Choose carefully; your public identity is kept consistent across contributions. Avoid another person's name or private contact details.</p>{error&&<p role="alert" className="error">{error}</p>}<button className="button primary" disabled={busy||!consent}>{busy?'Saving…':'Save contributor name'}</button></form></section>
+}
 export function CommunityDesk({
   session,
   preset,
@@ -320,7 +327,11 @@ export function CommunityDesk({
     [selected, setSelected] = useState<string | null>(null),
     [evidence, setEvidence] = useState<Evidence[]>([]),
     [notice, setNotice] = useState(""),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    [profile,setProfile] = useState<ContributorProfile|null>(null),
+    [profileLoading,setProfileLoading] = useState(Boolean(uid)),
+    [profileError,setProfileError] = useState('');
+  useEffect(()=>{let cancelled=false;if(!uid){setProfile(null);setProfileLoading(false);return;}setProfileLoading(true);loadContributorProfile(uid).then(p=>{if(!cancelled)setProfile(p)}).catch(e=>{if(!cancelled)setProfileError(message(e))}).finally(()=>{if(!cancelled)setProfileLoading(false)});return()=>{cancelled=true}},[uid]);
   const selectedSubmission = items.find((s) => s.id === selected);
   async function refresh() {
     if (!uid) return;
@@ -421,14 +432,16 @@ export function CommunityDesk({
       )}
       {!client&&!demo?<div className="notice">Community submissions are not available until the dedicated personal database is connected.</div>:!uid ? (
         <Account />
+      ) : profileLoading ? <div className="notice">Loading your contributor profile…</div> : profileError ? <div className="notice error">{profileError} <button onClick={()=>location.reload()}>Retry</button></div> : !profile ? (
+        <ContributorSetup uid={uid} onReady={setProfile}/>
       ) : editor ? (
-        renderEditor(editor, submit, () => setEditor(null))
+        <><div className="notice contributor-byline-preview">Contributing as <strong>{profile.display_name}</strong> · public only when approved</div>{renderEditor(editor, submit, () => setEditor(null))}</>
       ) : (
         <>
           <div className="section-title">
             <div>
               <h2>My requests</h2>
-              <p>Track submission status and respond to the moderator.</p>
+              <p>Contributing as <strong>{profile.display_name}</strong>. Track submission status and respond to the moderator.</p>
             </div>
             <button
               className="button primary"

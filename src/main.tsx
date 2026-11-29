@@ -49,11 +49,15 @@ import {
 } from "./community.ts";
 import "./style.css";
 import "./community.css";
+import "./rankings.css";
+import {Byline,RankingBoards} from './rankings-ui.tsx';
+import {contributorName} from './rankings.ts';
 
 type Page =
   | "journal"
   | "directory"
   | "stats"
+  | "rankings"
   | "community"
   | "moderation"
   | "admin";
@@ -62,6 +66,7 @@ const pageFromHash = (): Page =>
     "journal",
     "directory",
     "stats",
+    "rankings",
     "community",
     "moderation",
     "admin",
@@ -69,7 +74,8 @@ const pageFromHash = (): Page =>
     ? (location.hash.slice(1) as Page)
     : "journal";
 const nav = [
-  ["journal", "Journal"],
+  ["journal", "Discover"],
+  ["rankings", "Rankings"],
   ["directory", "Place directory"],
   ["stats", "Statistics"],
   ["community", "Contribute"],
@@ -160,6 +166,7 @@ function Card({ entry: e, onOpen }: { entry: Entry; onOpen: () => void }) {
           {formatDate(e.visit_date)} {demo && <span>· DEMO</span>}
         </div>
         <VerifiedBadge entry={e} />
+        <Byline entry={e}/>
         <h4>{e.title}</h4>
         <p>{e.note}</p>
         <div className="entry-metrics">
@@ -216,6 +223,7 @@ function Detail({ entry: e, onClose }: { entry: Entry; onClose: () => void }) {
         </span>
         <h2>{e.title}</h2>
         <VerifiedBadge entry={e} />
+        <Byline entry={e}/>
         <p className="muted">
           {e.brand} — {e.branch}, {e.city}
         </p>
@@ -327,7 +335,7 @@ function Journal({
 }) {
   const [query, setQuery] = useState(""),
     [category, setCategory] = useState("All"),
-    [sort, setSort] = useState("recent"),
+    [sort, setSort] = useState("low"),
     [includeResolved, setIncludeResolved] = useState(false);
   const s = stats(entries);
   const selected = publicEntries(entries)
@@ -341,6 +349,7 @@ function Journal({
           e.city,
           e.title,
           e.note,
+          contributorName(e),
           ...e.dishes.map((d) => d.name),
         ]
           .join(" ")
@@ -354,25 +363,21 @@ function Journal({
     );
   return (
     <>
-      <section className="hero">
+      <section className="hero ranking-hero">
         <div className="hero-copy">
           <div className="kicker">
-            <span className="red-dot" /> THE INDEPENDENT FIELD JOURNAL
+            <span className="red-dot" /> THE COMMUNITY FIELD JOURNAL
           </div>
           <h1>
-            Not every visit
+            The places and food
             <br />
-            is <em>worth repeating.</em>
+            <em>that missed the mark.</em>
           </h1>
           <p>
-            A candid record of meals, places and experiences that missed the
-            mark. One visit, one branch, one honest opinion at a time. Community
-            submissions are independently reviewed before publication.
+            Discover the lowest-rated branches and dishes, backed by firsthand reports. Meet the contributors behind each verified review.
           </p>
           <div className="hero-actions">
-            <a className="button primary" href="#entries">
-              Browse the journal
-            </a>
+            <button className="button primary" onClick={()=>go('rankings')}>Explore rankings</button>
             <button
               className="button secondary"
               onClick={() => go("directory")}
@@ -389,13 +394,13 @@ function Journal({
         </div>
         <div className="hero-art" aria-hidden="true">
           <div className="stamp">
-            <span>LUCKY'S FIELD NOTES</span>
+            <span>THE COMMUNITY'S FIELD NOTES</span>
             <strong>
               NOT
               <br />
               QUITE.
             </strong>
-            <span>PERSONAL • INDEPENDENT</span>
+            <span>COMMUNITY • INDEPENDENT</span>
           </div>
           <div className="paper-note">
             <span className="hand-line">✦</span>
@@ -405,6 +410,7 @@ function Journal({
           <span className="hero-caption">EST. 2026 / PHILIPPINES</span>
         </div>
       </section>
+      <RankingBoards entries={entries} compact onFull={()=>go('rankings')} onContribute={()=>go('community')}/>
       <div className="strip">
         <span>THE JOURNAL IN NUMBERS</span>
         <span>Only published, unresolved negative experiences</span>
@@ -436,10 +442,10 @@ function Journal({
           <div>
             <span className="eyebrow">THE RECORD</span>
             <h2>
-              Latest field notes
+              Published reviews
               <span className="red-dot" />
             </h2>
-            <p>Specific visits, honest context, and the details that matter.</p>
+            <p>Attributed to their original contributors; independently checked before publishing community reports.</p>
           </div>
           <span className="count">
             {selected.length} {selected.length === 1 ? "entry" : "entries"}
@@ -451,7 +457,7 @@ function Journal({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search a place, branch or dish"
+              placeholder="Search place, dish or contributor"
               aria-label="Search field notes"
             />
           </label>
@@ -471,7 +477,7 @@ function Journal({
             aria-label="Sort entries"
           >
             <option value="recent">Most recent</option>
-            <option value="low">Lowest rated</option>
+                <option value="low">Lowest rated</option>
           </select>
           <label className="check">
             <input
@@ -1565,6 +1571,8 @@ function App() {
           <Directory entries={entries} log={log} />
         ) : page === "stats" ? (
           <Statistics entries={entries} />
+        ) : page === "rankings" ? (
+          <section className="page-section rank-full"><span className="eyebrow">COMMUNITY RANKINGS</span><h1>Rankings<span className="red-dot"/></h1><p className="lead rankings-intro">See the places and dishes with the lowest recorded ratings, and recognize the contributors who helped document them.</p><RankingBoards entries={entries} onContribute={()=>go('community')}/></section>
         ) : page === "community" ? (
           <CommunityDesk
             key={demo ? "demo-contributor" : (session?.user.id ?? "signed-out")}

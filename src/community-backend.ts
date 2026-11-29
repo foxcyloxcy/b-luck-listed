@@ -1,5 +1,6 @@
 import { client, saveEntry, localEntries, requireDemo } from "./backend.ts";
 import { type Entry } from "./domain.ts";
+import {validateAlias,type ContributorProfile} from './rankings.ts';
 import {
   type Submission,
   type ReviewAction,
@@ -31,6 +32,18 @@ function localRead<T>(key: string, fallback: T): T {
 const localSubmissions = () => localRead<Submission[]>(key, []);
 const localEvidence = () =>
   localRead<Record<string, Evidence[]>>(evidenceKey, {});
+export async function loadContributorProfile(userId:string):Promise<ContributorProfile|null>{
+  if(!client)return localRead<ContributorProfile|null>('blucklisted-demo-profile',null);
+  const {data,error}=await client.from('contributor_profiles').select('public_id,display_name').eq('user_id',userId).maybeSingle();
+  if(error)throw error;return data as ContributorProfile|null;
+}
+export async function createContributorProfile(userId:string,name:string):Promise<ContributorProfile>{
+  const issue=validateAlias(name);if(issue)throw Error(issue);
+  if(!client){requireDemo();const existing=await loadContributorProfile(userId);if(existing)return existing;const p={public_id:crypto.randomUUID(),display_name:name.trim()};localStorage.setItem('blucklisted-demo-profile',JSON.stringify(p));return p;}
+  const {data,error}=await client.from('contributor_profiles').insert({user_id:userId,display_name:name.trim()}).select('public_id,display_name').single();
+  if(error){if(error.code==='23505')throw Error('This name is already in use, or your profile already exists. Choose another name or refresh.');throw error;}
+  return data as ContributorProfile;
+}
 function updateLocal(s: Submission) {
   requireDemo();
   localStorage.setItem(
@@ -57,6 +70,8 @@ export async function createSubmission(
   entry: Entry,
   userId: string,
 ): Promise<Submission> {
+  const profile=await loadContributorProfile(userId);
+  if(!profile)throw Error('Choose a public contributor name before submitting.');
   const id = entry.id,
     now = new Date().toISOString();
   const clean: Entry = {
@@ -69,6 +84,8 @@ export async function createSubmission(
   delete clean.verified_at;
   delete clean.verification_method;
   delete clean.verification_summary;
+  delete clean.contributor_id;
+  delete clean.contributor_name;
   const s: Submission = {
     id,
     submitter_id: userId,
@@ -201,7 +218,9 @@ export async function publishSubmission(
 ) {
   const entry = verifiedPublicEntry(s, title, note);
   if (!client) {
-    await saveEntry(entry);
+    const profile=await loadContributorProfile(s.submitter_id);
+    if(!profile)throw Error('Contributor profile missing.');
+    await saveEntry({...entry,contributor_id:profile.public_id,contributor_name:profile.display_name});
     updateLocal({
       ...s,
       status: "published",

@@ -51,6 +51,8 @@ export type Entry = {
   verification_method?: "independent_revisit" | "independent_corroboration" | null;
   verification_summary?: string | null;
   verified_at?: string | null;
+  contributor_id?: string | null;
+  contributor_name?: string | null;
 };
 export const isNegative = (e: Pick<Entry, "overall" | "dishes">) =>
   e.overall <= 3 || e.dishes.some((d) => d.rating <= 2);

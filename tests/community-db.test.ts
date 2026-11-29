@@ -28,6 +28,7 @@ test("local PostgreSQL: private reports, evidence isolation and atomic verificat
   ]);
   await db.exec(readFileSync("supabase/schema.sql", "utf8"));
   await db.exec(readFileSync("supabase/community.sql", "utf8"));
+  await db.exec(readFileSync("supabase/contributor_rankings.sql", "utf8"));
   async function asUser(user: string | null, owner = false) {
     await db.exec("reset role");
     await db.query("select set_config('request.jwt.claims',$1,false)", [
@@ -73,6 +74,11 @@ test("local PostgreSQL: private reports, evidence isolation and atomic verificat
       "A factual, redacted public account.",
     ]);
   await asUser(author);
+  await assert.rejects(insert(id,author));
+  await db.query('insert into public.contributor_profiles(user_id,display_name) values ($1,$2)',[author,'Pampanga Foodie']);
+  const profile=(await db.query<{public_id:string}>('select public_id from public.contributor_profiles where user_id=$1',[author])).rows[0];
+  assert.notEqual(profile.public_id,author);
+  await assert.rejects(db.query('insert into public.contributor_profiles(user_id,display_name) values ($1,$2)',[other,'Impersonator']));
   await insert(id, author);
   assert.equal((await row()).status, "submitted");
   await assert.rejects(insert(id2, other));
@@ -86,12 +92,15 @@ test("local PostgreSQL: private reports, evidence isolation and atomic verificat
   );
   assert.equal((await row()).status, "submitted");
   await asUser(other);
+  assert.equal((await db.query('select * from public.contributor_profiles')).rows.length,0);
+  await assert.rejects(db.query('insert into public.contributor_profiles(user_id,display_name) values ($1,$2)',[other,'pampanga foodie']));
   assert.equal(await row(), undefined);
   await assert.rejects(file(id, 1));
   await assert.rejects(
     db.query("select public.resubmit_community_submission($1)", [id]),
   );
   await asUser(null);
+  await assert.rejects(db.query('select * from public.contributor_profiles'));
   await assert.rejects(db.query("select * from public.community_submissions"));
   assert.equal(
     (await db.query("select * from public.journal_entries")).rows.length,
@@ -146,6 +155,9 @@ test("local PostgreSQL: private reports, evidence isolation and atomic verificat
   assert.equal(journal[0].title, "Redacted headline");
   assert.equal(journal[0].verification_method, "independent_revisit");
   assert.equal(journal[0].source_url, "");
+  assert.equal(journal[0].contributor_name,'Pampanga Foodie');
+  assert.equal(journal[0].contributor_id,profile.public_id);
+  assert.notEqual(journal[0].contributor_id,author);
   assert.equal("submitter_id" in journal[0], false);
   await asUser(author);
   await assert.rejects(

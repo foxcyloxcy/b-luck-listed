@@ -19,12 +19,14 @@ export function localEntries(): Entry[] {
 }
 export async function loadEntries(): Promise<Entry[]> {
   if (!client) return demo ? localEntries() : [];
-  const { data, error } = await client
-    .from("journal_entries")
-    .select("*")
-    .order("visit_date", { ascending: false });
-  if (error) throw error;
-  return data as Entry[];
+  const entries:Entry[]=[];
+  const pageSize=500;
+  for(let offset=0;;offset+=pageSize){
+    const {data,error}=await client.from('journal_entries').select('*').order('visit_date',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+    if(error)throw error;
+    entries.push(...data as Entry[]);
+    if(data.length<pageSize)return entries;
+  }
 }
 export async function saveEntry(entry: Entry) {
   if (!client) {
@@ -56,4 +58,5 @@ export function resetDemo() {
   localStorage.removeItem(storageKey);
   localStorage.removeItem("blucklisted-demo-submissions-v2");
   localStorage.removeItem("blucklisted-demo-evidence-v2");
+  localStorage.removeItem("blucklisted-demo-profile");
 }

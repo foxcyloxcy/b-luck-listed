@@ -22,7 +22,7 @@ Without a valid Supabase URL and publishable/anon key, the normal build is **rea
 
 ## Go live with a private admin and community accounts
 
-1. Create a dedicated **personal** Supabase project (never a work project). For a fresh project, run `supabase/schema.sql` first, then `supabase/community.sql`, once each in its SQL editor. For a project with the original schema already installed, run only `community.sql`. Neither script should be applied to an unrelated project.
+1. Create a dedicated **personal** Supabase project (never a work project). For a fresh project, run `supabase/schema.sql`, then `supabase/community.sql`, then `supabase/contributor_rankings.sql`, once each in its SQL editor. Apply only missing scripts to an existing project. None of these scripts should be applied to an unrelated project.
 2. In Supabase Auth, create the owner's email/password user; enable email signup with email confirmation for contributors and configure the allowed site URL and redirect URLs. As a project administrator, set only the owner's trusted **app metadata** `journal_admin: true`, using a trusted admin API or SQL as a project administrator. Normal user metadata does not grant admin access. Do not put a service-role key in the browser.
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the dedicated project's URL and publishable key. Add these same variables to preview/production hosting and rebuild. Demo entries never sync automatically.
 4. Test anonymous reads (published only), contributor isolation, evidence upload and signed links, owner moderation, draft privacy, sign-out, and publishing before enabling real public access. The included PGlite integration test runs the actual SQL with mocked Supabase auth/storage tables, checking RLS and approval gates locally; it does not replace hosted Storage/Auth acceptance testing.
@@ -35,6 +35,9 @@ One entry = one actual visit, with brand, specific branch, city, optional addres
 Use first-hand descriptions, retain receipts privately, avoid identifying individual employees, and update entries when a problem is corrected. Do not publish invented experiences or allegations as fact. An official directory listing is unrelated to review status.
 
 ### Community review workflow
+
+- Each contributor chooses a public display name (or pseudonym) before submitting. The private account mapping remains owner/contributor-only; approved published reviews carry a separately generated public contributor ID and name. Leaderboards use only published, independently verified community contributions. Withdrawn entries are not counted; improved reports retain contribution credit without affecting worst-rated place or dish rankings.
+- The Discover page highlights lowest average overall branch ratings (3 or below), lowest average dish ratings by branch (2 or below), and top contributors by published review count. Sample sizes and the selected-report nature of the data are disclosed.
 
 - A signed-in contributor submits a firsthand experience, branch, scores, and consent. Requests and raw evidence remain private to that contributor and the owner. Up to five private evidence files (JPEG, PNG, WebP, PDF; 5 MB each) can be attached. Browser-only demo evidence stores filename metadata, not actual files.
 - The moderator must review supporting evidence; the request can be rejected or returned for more evidence. A returned request requires an additional attachment before resubmitting.
