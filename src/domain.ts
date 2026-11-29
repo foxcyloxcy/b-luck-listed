@@ -5,7 +5,7 @@ export const dimensions = {Restaurant:['Food', 'Service', 'Cleanliness', 'Value'
 export type Entry = {id:string; brand:string; branch:string; city:string; address:string; category:Category; visit_date:string; title:string; note:string; overall:number; scores:Record<string,number>; dishes:Dish[]; wait_minutes:number|null; spent:number|null; source_url:string; status:'draft'|'published'; resolved:boolean; update_note:string; created_at:string}
 export const isNegative = (e: Pick<Entry,'overall'|'dishes'>) => e.overall <= 3 || e.dishes.some(d => d.rating <= 2)
 export const publicEntries = (entries:Entry[]) => entries.filter(e=>e.status==='published' && isNegative(e))
-export const branchKey = (e:Pick<Entry,'brand'|'branch'|'city'>) => [e.brand,e.branch,e.city].map(v=>v.trim().toLowerCase()).join('|')
+export const branchKey = (e:Pick<Entry,'brand'|'branch'|'city'>) => [e.brand,e.branch,e.city].map(v=>v.normalize('NFKC').replace(/[’‘]/g,"'").trim().replace(/\s+/g,' ').toLowerCase()).join('|')
 export const average = (numbers:number[]) => numbers.length ? numbers.reduce((a,b)=>a+b,0)/numbers.length : null
 export const fmtScore = (n:number|null) => n===null?'—':n.toFixed(1)
 export const pesos = (n:number|null) => n===null?'—':new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:0}).format(n)

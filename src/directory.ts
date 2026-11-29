@@ -10,6 +10,17 @@ export type DirectoryBranch={brand:string;branch:string;city:string;address:stri
 const w='https://wendys.com.ph/tools/locations/regions/pampanga'
 export const branches:DirectoryBranch[]=[
  {brand:'KFC',branch:'Robinsons Angeles',city:'Angeles',address:'Robinsons Place Angeles, MacArthur Highway, Balibago, Pampanga',source_url:brands[0].source},
+ {brand:'KFC',branch:'San Fernando',city:'San Fernando',address:'Jose Abad Santos Avenue, Dolores, San Fernando, Pampanga',source_url:brands[0].source},
+ {brand:'KFC',branch:'SM San Fernando',city:'San Fernando',address:'Unit 101, Ground floor, V. Tiomico Street, Poblacion, San Fernando, Pampanga',source_url:brands[0].source},
+ {brand:'KFC',branch:'Nepomall Angeles',city:'Angeles',address:'Nepomall, Dona Teresa Avenue at St. Joseph, Angeles, Pampanga',source_url:brands[0].source},
+ {brand:'KFC',branch:'Telabastagan',city:'San Fernando',address:'Telabastagan, Pampanga',source_url:brands[0].source},
+ {brand:'Jollibee',branch:'San Fernando Pampanga',city:'San Fernando',address:'V. Tiomico Street, Santo Rosario, San Fernando, Pampanga',source_url:'https://order.jollibee.com/en/ph/stores/jollibee-san-fernando-pampanga'},
+ {brand:'Jollibee',branch:'SM Pampanga',city:'San Fernando',address:'Level 1, SM City Pampanga Main, J. Abad Santos Avenue, San Jose',source_url:'https://order.jollibee.com/en/ph/stores/jollibee-sm-pampanga'},
+ {brand:'Jollibee',branch:'SM Pampanga Annex',city:'San Fernando',address:'Level 1, SM City Pampanga Annex, J. Abad Santos Avenue, Dolores',source_url:'https://order.jollibee.com/en/ph/stores/jollibee-sm-pampanga-annex'},
+ {brand:'Jollibee',branch:'Angeles',city:'Angeles',address:'J.P. Rizal Street at Miranda Street, San Nicolas, Angeles, Pampanga',source_url:'https://order.jollibee.com/en/ph/stores/jollibee-angeles'},
+ {brand:'McDonald’s',branch:'Capital Town',city:'San Fernando',address:'Capital Town, San Fernando, Pampanga',source_url:'https://www.megaworldcorp.com/investors/sites/investors/files/2021-06/MEG%202020%20Annual%20Report.pdf'},
+ {brand:'McDonald’s',branch:'Saguin',city:'San Fernando',address:'MacArthur Highway, Saguin, San Fernando, Pampanga',source_url:'https://cityofsanfernando.gov.ph/wp-content/uploads/2026/03/BUSINESS-MASTERLIST-AS-OF-FEBRUARY-27-2026-1.pdf'},
+ {brand:'McDonald’s',branch:'Sindalan',city:'San Fernando',address:'MacArthur Highway, Sindalan, San Fernando, Pampanga',source_url:'https://cityofsanfernando.gov.ph/wp-content/uploads/2026/03/BUSINESS-MASTERLIST-AS-OF-FEBRUARY-27-2026-1.pdf'},
  {brand:'Wendy’s',branch:'SM Clark',city:'Angeles',address:'SM City Clark, Angeles, Pampanga',source_url:w},
  {brand:'Wendy’s',branch:'Friendship Highway',city:'Angeles',address:'Friendship Highway, Villa Manuela Compound, Angeles, Pampanga',source_url:w},
  {brand:'Wendy’s',branch:'San Fernando Pampanga',city:'San Fernando',address:'Jose Abad Santos Road, San Fernando, Pampanga',source_url:w},

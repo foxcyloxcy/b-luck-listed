@@ -43,7 +43,7 @@ Use first-hand descriptions, retain receipts privately, avoid identifying indivi
 - [KFC Philippines](https://www.kfc.com.ph/stores), [McDelivery](https://www.mcdelivery.com.ph/), [Jollibee store directory guidance](https://help.jollibee.com.ph/hc/en-ph/articles/12480264281999-Where-can-I-see-a-list-of-Jollibee-stores), [Wendy's Pampanga branches](https://wendys.com.ph/tools/locations/regions/pampanga).
 - [Google Places policy](https://developers.google.com/maps/documentation/places/web-service/policies): future lookup must observe caching, attribution and billing limits. [Public Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/): no autocomplete or bulk listings against the public server. No scraping or unauthorized third-party ratings imported.
 
-The initial directory seed is deliberately scoped to verified Pampanga branches, not a comprehensive Philippine branch database. The four chain cards link to official branch/menu resources; if a branch isn't indexed, add it in the editor using its official reference.
+The initial directory seed is deliberately scoped to 19 sourced Pampanga branches across four chains, not a comprehensive Philippine branch database. McDonald's references include the city business masterlist and Capital Town developer's annual report; Jollibee's branch pages were indexed but may temporarily show maintenance. The four chain cards link to official branch/menu resources; if a branch isn't indexed, add it in the editor using its official reference. Confirm current availability with the operator before visiting.
 
 ## Next steps
 
