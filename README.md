@@ -1,6 +1,6 @@
 # B-Luck-Listed
 
-Lucky Llemos's personal, Philippine-first journal of restaurant and place experiences that missed the mark. The absence of an entry means **no negative experience recorded**, never proof that a location is good, safe, or reviewed. All ratings relate to a dated visit, not the entire company.
+Lucky Llemos's Philippine-first journal of restaurant and place experiences that missed the mark, with moderated community submissions. The absence of an entry means **no negative experience recorded**, never proof that a location is good, safe, or reviewed. All ratings relate to a dated visit, not the entire company.
 
 ## Stack and why
 
@@ -18,14 +18,14 @@ npm test
 npm run build
 ```
 
-Without environment variables the program runs explicitly in **demo mode**: fictional sample entries and browser-local storage. The real-chain directory is neutral and has no invented reviews. Do not treat demo mode as a secure admin or a shared public database.
+Without a valid Supabase URL and publishable/anon key, the normal build is **read-only/unconfigured**: no simulated owner permissions, submission, storage or publishing. For a private fictional demonstration only, run `npm run demo` or `npm run build:demo`. Demo mode explicitly uses fictional sample entries and browser-local storage; it refuses live credentials. The real-chain directory is neutral and has no invented reviews. Never deploy a demo build to a public audience or treat it as a secure admin or shared database.
 
-## Go live with a private admin
+## Go live with a private admin and community accounts
 
-1. Create a dedicated personal Supabase project (not a work project). Run `supabase/schema.sql` in its SQL editor. It is an initial schema, not a destructive migration.
-2. In Supabase Auth, create the owner's email/password user; disable public signups. As a project administrator, set only that user's trusted **app metadata** `journal_admin: true`, using the admin dashboard or trusted admin API. Do not put a service-role key in the browser or grant the flag via user metadata.
+1. Create a dedicated **personal** Supabase project (never a work project). For a fresh project, run `supabase/schema.sql` first, then `supabase/community.sql`, once each in its SQL editor. For a project with the original schema already installed, run only `community.sql`. Neither script should be applied to an unrelated project.
+2. In Supabase Auth, create the owner's email/password user; enable email signup with email confirmation for contributors and configure the allowed site URL and redirect URLs. As a project administrator, set only the owner's trusted **app metadata** `journal_admin: true`, using a trusted admin API or SQL as a project administrator. Normal user metadata does not grant admin access. Do not put a service-role key in the browser.
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the dedicated project's URL and publishable key. Add these same variables to preview/production hosting and rebuild. Demo entries never sync automatically.
-4. Test anonymous reads (published only), non-owner writes (denied), owner writes, draft privacy, sign-out, and publishing before enabling real public access.
+4. Test anonymous reads (published only), contributor isolation, evidence upload and signed links, owner moderation, draft privacy, sign-out, and publishing before enabling real public access. The included PGlite integration test runs the actual SQL with mocked Supabase auth/storage tables, checking RLS and approval gates locally; it does not replace hosted Storage/Auth acceptance testing.
 5. Deploy the `dist` build on Vercel or another static host. Use the same Git repository for automated builds.
 
 ## Data and editorial rules
@@ -33,6 +33,14 @@ Without environment variables the program runs explicitly in **demo mode**: fict
 One entry = one actual visit, with brand, specific branch, city, optional address/source, visit date, overall rating, category-specific dimensions, expenses and optional wait time. Restaurants/cafes support repeatable item ratings/prices/notes. Only an overall score of **1–3/5** or at least one dish rated **1–2/5** qualifies for public publication. Positive visits remain private drafts. An improved follow-up retains history but is excluded from the active negative statistics. Branch averages include counts; they are not representative quality scores.
 
 Use first-hand descriptions, retain receipts privately, avoid identifying individual employees, and update entries when a problem is corrected. Do not publish invented experiences or allegations as fact. An official directory listing is unrelated to review status.
+
+### Community review workflow
+
+- A signed-in contributor submits a firsthand experience, branch, scores, and consent. Requests and raw evidence remain private to that contributor and the owner. Up to five private evidence files (JPEG, PNG, WebP, PDF; 5 MB each) can be attached. Browser-only demo evidence stores filename metadata, not actual files.
+- The moderator must review supporting evidence; the request can be rejected or returned for more evidence. A returned request requires an additional attachment before resubmitting.
+- After evidence review, record an independent revisit or independent corroboration and a verification summary. A receipt alone does not verify quality. A separate editorial action publishes a redacted title/account; private proof, contact details and original dish notes never become public automatically.
+- The blue **Verified experience** badge describes that specific reported experience and verification method, not the establishment's general quality. A verified improvement retains history; withdrawal removes the public entry while retaining the private record.
+- RLS separates owners/contributors; status and publishing are restricted to the trusted owner. The private storage bucket uses per-user, per-submission, append-only evidence paths. Signed links expire after one minute. Publication is atomic in the database.
 
 ## Research and branch sources (2026-11-29)
 
@@ -49,5 +57,5 @@ The initial directory seed is deliberately scoped to 19 sourced Pampanga branche
 
 - Dedicated personal Supabase provisioning, owner configuration, and real hosted acceptance tests.
 - Expand location dataset through official or licensed sources, using stable branch IDs and last-verified dates; optional location-specific menu catalog.
-- Private photo/receipt upload with reviewed storage policies; public redacted images and correction/contact workflow.
+- Hosted photo/receipt upload acceptance, privacy/retention policy, contributor support, abuse reporting and establishment response process before public launch.
 - Revisit timeline, brand/branch comparisons, and source freshness checks.
